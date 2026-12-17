@@ -1,0 +1,14 @@
+name: Hello
+
+on: workflow_dispatch
+
+jobs:
+  
+
+  say-Hello:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: HelloJob
+      run: echo "hi ksdjnvksnslecnpsancwojb"
+      
