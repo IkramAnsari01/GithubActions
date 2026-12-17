@@ -1,14 +1,22 @@
 name: CICD Pipeline
 
 on:
-  workflow_dispatch:
+  push:
+    paths:
+      - "**/*.py"
 
 jobs:
   code:
     runs-on: ubuntu-22.04
     steps:
       - name: Fetching Code
-        run: echo "Fetching code from GitHub"
+        uses: actions/checkout@v7
+
+      - name: Install Linter
+        run: pip install ruff
+
+      - name: Run Linter
+        run: ruff check .
 
   build:
     needs: code
