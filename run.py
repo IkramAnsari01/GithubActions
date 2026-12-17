@@ -1,6 +1,7 @@
 import os
 from app import create_app
 
+#This Creates App
 app = create_app()
 
 if __name__ == "__main__":
