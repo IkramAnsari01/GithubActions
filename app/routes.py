@@ -1,5 +1,6 @@
 import csv
 import io
+
 from flask import (
     Blueprint,
     Response,
@@ -10,6 +11,7 @@ from flask import (
     request,
     url_for,
 )
+
 from app.models import Category, Product, StockMovement, Supplier, db
 from app.services import (
     InventoryError,

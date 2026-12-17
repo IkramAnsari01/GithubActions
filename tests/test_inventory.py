@@ -1,4 +1,5 @@
 import pytest
+
 from app import create_app
 from app.models import Category, Product, StockMovement, Supplier, db
 from config import TestConfig

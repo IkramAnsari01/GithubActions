@@ -1,4 +1,5 @@
 from sqlalchemy import or_
+
 from app.models import Category, Product, StockMovement, Supplier, db
 
 

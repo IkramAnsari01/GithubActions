@@ -1,8 +1,9 @@
 from flask import Flask
-from config import Config
+
 from app.models import db
 from app.routes import api_bp, web_bp
 from app.seed import seed_sample_data
+from config import Config
 
 
 def create_app(config_class=Config, seed_data=True):
