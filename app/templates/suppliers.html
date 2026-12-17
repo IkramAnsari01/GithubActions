@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Suppliers — StockPulse Inventory{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Suppliers</h1>
+    <p class="subtitle">Manage vendor contacts and sourcing partners.</p>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <section class="card">
+    <div class="card-header"><h2>Add Supplier</h2></div>
+    <form method="post" class="stack-form">
+      <div class="field">
+        <label for="name">Supplier Name *</label>
+        <input id="name" name="name" type="text" required class="input" placeholder="e.g. Summit Logistics">
+      </div>
+      <div class="field">
+        <label for="contact_email">Contact Email</label>
+        <input id="contact_email" name="contact_email" type="email" class="input" placeholder="orders@vendor.com">
+      </div>
+      <div class="field">
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="text" class="input" placeholder="+1-555-0100">
+      </div>
+      <div class="field">
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" rows="2" class="input" placeholder="Lead times or ordering terms"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Add Supplier</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>All Suppliers ({{ suppliers|length }})</h2></div>
+    {% if suppliers %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Supplier</th>
+            <th>Contact</th>
+            <th class="num">Items</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in suppliers %}
+            <tr>
+              <td>
+                <strong>{{ s.name }}</strong>
+                {% if s.notes %}<div class="item-sub">{{ s.notes }}</div>{% endif %}
+              </td>
+              <td>
+                <div>{{ s.contact_email or "—" }}</div>
+                <div class="item-sub">{{ s.phone }}</div>
+              </td>
+              <td class="num">{{ s.products.count() }}</td>
+              <td class="num">
+                <form method="post" action="{{ url_for('web.delete_supplier', supplier_id=s.id) }}" class="inline-form">
+                  <button type="submit" class="btn-link danger-text">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state"><p>No suppliers added yet.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — StockPulse Inventory{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <div class="breadcrumb"><a href="{{ url_for('web.dashboard') }}">Inventory</a> / <span>{{ product.sku }}</span></div>
+    <h1>{{ product.name }}</h1>
+    <p class="subtitle">
+      SKU <code>{{ product.sku }}</code>
+      {% if product.category %} &middot; {{ product.category.name }}{% endif %}
+      {% if product.location %} &middot; {{ product.location }}{% endif %}
+    </p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('web.edit_product', product_id=product.id) }}" class="btn btn-outline">Edit Item</a>
+    <form method="post" action="{{ url_for('web.delete_product', product_id=product.id) }}" onsubmit="return confirm('Delete {{ product.name }} permanently?');">
+      <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <section class="card">
+    <div class="card-header">
+      <h2>Item Specifications</h2>
+      {% if product.stock_status == 'out' %}
+        <span class="badge badge-danger">Out of Stock</span>
+      {% elif product.stock_status == 'low' %}
+        <span class="badge badge-warn">Low Stock</span>
+      {% else %}
+        <span class="badge badge-ok">In Stock</span>
+      {% endif %}
+    </div>
+    <dl class="spec-list">
+      <div><dt>Quantity on Hand</dt><dd><strong>{{ product.quantity }} {{ product.unit }}</strong></dd></div>
+      <div><dt>Reorder Level</dt><dd>{{ product.reorder_level }} {{ product.unit }}</dd></div>
+      <div><dt>Unit Price</dt><dd>${{ "%.2f"|format(product.unit_price) }}</dd></div>
+      <div><dt>Total Stock Value</dt><dd>${{ "%.2f"|format(product.stock_value) }}</dd></div>
+      <div><dt>Category</dt><dd>{{ product.category.name if product.category else "Uncategorized" }}</dd></div>
+      <div><dt>Supplier</dt><dd>{{ product.supplier.name if product.supplier else "None assigned" }}</dd></div>
+      <div><dt>Location</dt><dd>{{ product.location or "—" }}</dd></div>
+      <div><dt>Notes</dt><dd>{{ product.notes or "—" }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Adjust Stock Level</h2>
+    </div>
+    <form method="post" action="{{ url_for('web.adjust_stock_web', product_id=product.id) }}" class="stack-form">
+      <input type="hidden" name="next" value="{{ url_for('web.product_detail', product_id=product.id) }}">
+      <div class="field">
+        <label for="mode">Adjustment Type</label>
+        <select id="mode" name="mode" class="input">
+          <option value="in">Stock In (+ Receive units)</option>
+          <option value="out">Stock Out (- Dispatch / sell units)</option>
+          <option value="set">Set Exact Count (= Physical audit)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="amount">Quantity ({{ product.unit }})</label>
+        <input id="amount" name="amount" type="number" min="0" step="1" required class="input" placeholder="Enter whole number">
+      </div>
+      <div class="field">
+        <label for="reason">Reason / Reference</label>
+        <input id="reason" name="reason" type="text" class="input" placeholder="e.g. PO #4012 received, Order #882 shipped">
+      </div>
+      <button type="submit" class="btn btn-primary">Apply Adjustment</button>
+    </form>
+  </section>
+</div>
+
+<section class="card" style="margin-top: 1.5rem;">
+  <div class="card-header">
+    <h2>Stock Movement History</h2>
+  </div>
+  {% if product.movements %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date (UTC)</th>
+            <th>Type</th>
+            <th class="num">Change</th>
+            <th class="num">Before</th>
+            <th class="num">After</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in product.movements %}
+            <tr>
+              <td>{{ m.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td><span class="badge badge-{{ 'ok' if m.change_amount > 0 else ('danger' if m.change_amount < 0 else 'neutral') }}">{{ m.movement_type }}</span></td>
+              <td class="num"><strong>{% if m.change_amount > 0 %}+{{ m.change_amount }}{% else %}{{ m.change_amount }}{% endif %}</strong></td>
+              <td class="num">{{ m.previous_quantity }}</td>
+              <td class="num">{{ m.new_quantity }}</td>
+              <td>{{ m.reason }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><p>No stock movements recorded for this item yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

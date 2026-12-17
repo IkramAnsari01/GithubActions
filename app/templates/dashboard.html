@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — StockPulse Inventory{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Inventory Overview</h1>
+    <p class="subtitle">Track stock levels, reorder thresholds, and warehouse movements in real time.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('web.export_csv', q=filters.q, category_id=filters.category_id or '', supplier_id=filters.supplier_id or '', status=filters.status) }}" class="btn btn-outline">Export CSV</a>
+    <a href="{{ url_for('web.create_product') }}" class="btn btn-primary">+ New Product</a>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <span class="kpi-label">Total SKUs</span>
+    <span class="kpi-value">{{ metrics.total_skus }}</span>
+    <span class="kpi-meta">{{ metrics.category_count }} categories &middot; {{ metrics.supplier_count }} suppliers</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Units in Stock</span>
+    <span class="kpi-value">{{ metrics.total_units }}</span>
+    <span class="kpi-meta">Across all active items</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Total Inventory Value</span>
+    <span class="kpi-value">${{ "%.2f"|format(metrics.total_value) }}</span>
+    <span class="kpi-meta">Valued at unit cost</span>
+  </div>
+  <div class="kpi-card {% if metrics.low_stock_count + metrics.out_of_stock_count > 0 %}kpi-alert{% endif %}">
+    <span class="kpi-label">Stock Alerts</span>
+    <span class="kpi-value">{{ metrics.low_stock_count + metrics.out_of_stock_count }}</span>
+    <span class="kpi-meta">{{ metrics.out_of_stock_count }} out of stock &middot; {{ metrics.low_stock_count }} low</span>
+  </div>
+</section>
+
+<section class="card filter-card">
+  <form method="get" action="{{ url_for('web.dashboard') }}" class="filter-form">
+    <input
+      type="text"
+      name="q"
+      value="{{ filters.q }}"
+      placeholder="Search by SKU, product name, or location..."
+      class="input input-search"
+    >
+    <select name="category_id" class="input">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if filters.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="supplier_id" class="input">
+      <option value="">All Suppliers</option>
+      {% for sup in suppliers %}
+        <option value="{{ sup.id }}" {% if filters.supplier_id == sup.id %}selected{% endif %}>{{ sup.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="input">
+      <option value="">All Statuses</option>
+      <option value="ok" {% if filters.status == 'ok' %}selected{% endif %}>In Stock</option>
+      <option value="low" {% if filters.status == 'low' %}selected{% endif %}>Low Stock</option>
+      <option value="out" {% if filters.status == 'out' %}selected{% endif %}>Out of Stock</option>
+      <option value="alert" {% if filters.status == 'alert' %}selected{% endif %}>Low + Out</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if filters.q or filters.category_id or filters.supplier_id or filters.status %}
+      <a href="{{ url_for('web.dashboard') }}" class="btn btn-ghost">Reset</a>
+    {% endif %}
+  </form>
+</section>
+
+<div class="dashboard-layout">
+  <section class="card table-card">
+    <div class="card-header">
+      <h2>Products ({{ products|length }})</h2>
+    </div>
+    {% if products %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Item</th>
+              <th>Category</th>
+              <th class="num">Qty</th>
+              <th class="num">Unit Price</th>
+              <th class="num">Value</th>
+              <th>Status</th>
+              <th>Quick Adjust</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+              <tr>
+                <td><code class="sku-badge">{{ p.sku }}</code></td>
+                <td>
+                  <a href="{{ url_for('web.product_detail', product_id=p.id) }}" class="item-link">{{ p.name }}</a>
+                  {% if p.location %}
+                    <div class="item-sub">{{ p.location }}</div>
+                  {% endif %}
+                </td>
+                <td>{{ p.category.name if p.category else "—" }}</td>
+                <td class="num"><strong>{{ p.quantity }}</strong> {{ p.unit }}</td>
+                <td class="num">${{ "%.2f"|format(p.unit_price) }}</td>
+                <td class="num">${{ "%.2f"|format(p.stock_value) }}</td>
+                <td>
+                  {% if p.stock_status == 'out' %}
+                    <span class="badge badge-danger">Out of Stock</span>
+                  {% elif p.stock_status == 'low' %}
+                    <span class="badge badge-warn">Low Stock</span>
+                  {% else %}
+                    <span class="badge badge-ok">In Stock</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="quick-adjust">
+                    <form method="post" action="{{ url_for('web.adjust_stock_web', product_id=p.id) }}" class="inline-form">
+                      <input type="hidden" name="mode" value="in">
+                      <input type="hidden" name="amount" value="1">
+                      <input type="hidden" name="reason" value="Quick +1 stock in">
+                      <input type="hidden" name="next" value="{{ request.full_path }}">
+                      <button type="submit" class="btn-qty btn-qty-in" title="Add 1">+1</button>
+                    </form>
+                    <form method="post" action="{{ url_for('web.adjust_stock_web', product_id=p.id) }}" class="inline-form">
+                      <input type="hidden" name="mode" value="out">
+                      <input type="hidden" name="amount" value="1">
+                      <input type="hidden" name="reason" value="Quick -1 stock out">
+                      <input type="hidden" name="next" value="{{ request.full_path }}">
+                      <button type="submit" class="btn-qty btn-qty-out" title="Remove 1" {% if p.quantity <= 0 %}disabled{% endif %}>-1</button>
+                    </form>
+                    <a href="{{ url_for('web.edit_product', product_id=p.id) }}" class="btn-link">Edit</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No products match the current filters.</p>
+        <a href="{{ url_for('web.create_product') }}" class="btn btn-primary">Add First Product</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="card activity-card">
+    <div class="card-header">
+      <h2>Recent Activity</h2>
+      <a href="{{ url_for('web.movement_history') }}" class="btn-link">View All</a>
+    </div>
+    {% if recent_movements %}
+      <ul class="activity-list">
+        {% for m in recent_movements %}
+          <li class="activity-item">
+            <div class="activity-top">
+              <span class="badge badge-{{ 'ok' if m.change_amount > 0 else ('danger' if m.change_amount < 0 else 'neutral') }}">
+                {{ m.movement_type }}
+                {% if m.change_amount > 0 %}+{{ m.change_amount }}{% else %}{{ m.change_amount }}{% endif %}
+              </span>
+              <span class="activity-time">{{ m.created_at.strftime("%b %d, %H:%M") }}</span>
+            </div>
+            <div class="activity-title">
+              {% if m.product %}
+                <a href="{{ url_for('web.product_detail', product_id=m.product.id) }}">{{ m.product.name }}</a>
+              {% else %}
+                Deleted item
+              {% endif %}
+            </div>
+            <div class="activity-meta">{{ m.reason }} ({{ m.previous_quantity }} &rarr; {{ m.new_quantity }})</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state"><p>No stock movements recorded yet.</p></div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

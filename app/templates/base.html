@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}StockPulse Inventory{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{{ url_for('web.dashboard') }}" class="brand">
+        <span class="brand-mark">SP</span>
+        <span>StockPulse Inventory</span>
+      </a>
+      <nav class="nav-links">
+        <a href="{{ url_for('web.dashboard') }}" class="nav-link {% if request.endpoint == 'web.dashboard' %}active{% endif %}">Dashboard</a>
+        <a href="{{ url_for('web.manage_categories') }}" class="nav-link {% if request.endpoint == 'web.manage_categories' %}active{% endif %}">Categories</a>
+        <a href="{{ url_for('web.manage_suppliers') }}" class="nav-link {% if request.endpoint == 'web.manage_suppliers' %}active{% endif %}">Suppliers</a>
+        <a href="{{ url_for('web.movement_history') }}" class="nav-link {% if request.endpoint == 'web.movement_history' %}active{% endif %}">History</a>
+        <a href="{{ url_for('web.create_product') }}" class="btn btn-primary btn-sm">+ Add Item</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>StockPulse Inventory Manager</span>
+      <span>REST API available at <code>/api/products</code> &amp; <code>/api/summary</code></span>
+    </div>
+  </footer>
+</body>
+</html>

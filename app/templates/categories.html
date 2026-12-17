@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Categories — StockPulse Inventory{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Categories</h1>
+    <p class="subtitle">Organize inventory items into logical product groups.</p>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <section class="card">
+    <div class="card-header"><h2>Add Category</h2></div>
+    <form method="post" class="stack-form">
+      <div class="field">
+        <label for="name">Category Name *</label>
+        <input id="name" name="name" type="text" required class="input" placeholder="e.g. Networking">
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <input id="description" name="description" type="text" class="input" placeholder="Short description">
+      </div>
+      <button type="submit" class="btn btn-primary">Add Category</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>All Categories ({{ categories|length }})</h2></div>
+    {% if categories %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th class="num">Items</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in categories %}
+            <tr>
+              <td><strong>{{ c.name }}</strong></td>
+              <td>{{ c.description or "—" }}</td>
+              <td class="num">{{ c.products.count() }}</td>
+              <td class="num">
+                <form method="post" action="{{ url_for('web.delete_category', category_id=c.id) }}" class="inline-form">
+                  <button type="submit" class="btn-link danger-text">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state"><p>No categories created yet.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

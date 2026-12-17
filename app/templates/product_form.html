@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit " + product.name if product else "New Product" }} — StockPulse Inventory{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>{{ "Edit Product" if product else "Add New Product" }}</h1>
+    <p class="subtitle">{{ "Update SKU details, thresholds, or pricing." if product else "Create a tracked item in your inventory catalog." }}</p>
+  </div>
+  <a href="{{ url_for('web.product_detail', product_id=product.id) if product else url_for('web.dashboard') }}" class="btn btn-outline">Cancel</a>
+</section>
+
+<section class="card form-card">
+  <form method="post" class="form-grid">
+    <div class="field">
+      <label for="sku">SKU *</label>
+      <input
+        id="sku"
+        name="sku"
+        type="text"
+        required
+        class="input"
+        placeholder="e.g. ELC-1003"
+        value="{{ form_data.get('sku', product.sku if product else '') }}"
+      >
+    </div>
+
+    <div class="field">
+      <label for="name">Product Name *</label>
+      <input
+        id="name"
+        name="name"
+        type="text"
+        required
+        class="input"
+        placeholder="e.g. Wireless Keyboard"
+        value="{{ form_data.get('name', product.name if product else '') }}"
+      >
+    </div>
+
+    <div class="field">
+      <label for="category_id">Category</label>
+      {% set selected_cat = form_data.get('category_id') or (product.category_id|string if product and product.category_id else '') %}
+      <select id="category_id" name="category_id" class="input">
+        <option value="">— Uncategorized —</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if selected_cat == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="supplier_id">Supplier</label>
+      {% set selected_sup = form_data.get('supplier_id') or (product.supplier_id|string if product and product.supplier_id else '') %}
+      <select id="supplier_id" name="supplier_id" class="input">
+        <option value="">— No Supplier —</option>
+        {% for sup in suppliers %}
+          <option value="{{ sup.id }}" {% if selected_sup == sup.id|string %}selected{% endif %}>{{ sup.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="quantity">Quantity on Hand</label>
+      <input
+        id="quantity"
+        name="quantity"
+        type="number"
+        min="0"
+        step="1"
+        class="input"
+        value="{{ form_data.get('quantity', product.quantity if product else 0) }}"
+      >
+    </div>
+
+    <div class="field">
+      <label for="reorder_level">Reorder Threshold</label>
+      <input
+        id="reorder_level"
+        name="reorder_level"
+        type="number"
+        min="0"
+        step="1"
+        class="input"
+        value="{{ form_data.get('reorder_level', product.reorder_level if product else 5) }}"
+      >
+    </div>
+
+    <div class="field">
+      <label for="unit_price">Unit Price ($)</label>
+      <input
+        id="unit_price"
+        name="unit_price"
+        type="number"
+        min="0"
+        step="0.01"
+        class="input"
+        value="{{ form_data.get('unit_price', product.unit_price if product else '0.00') }}"
+      >
+    </div>
+
+    <div class="field">
+      <label for="unit">Unit of Measure</label>
+      <input
+        id="unit"
+        name="unit"
+        type="text"
+        class="input"
+        placeholder="pcs, box, kg, ream"
+        value="{{ form_data.get('unit', product.unit if product else 'pcs') }}"
+      >
+    </div>
+
+    <div class="field field-full">
+      <label for="location">Warehouse Location</label>
+      <input
+        id="location"
+        name="location"
+        type="text"
+        class="input"
+        placeholder="e.g. Aisle B-2, Shelf 4"
+        value="{{ form_data.get('location', product.location if product else '') }}"
+      >
+    </div>
+
+    <div class="field field-full">
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" rows="3" class="input" placeholder="Optional specs, dimensions, or handling notes">{{ form_data.get('notes', product.notes if product else '') }}</textarea>
+    </div>
+
+    <div class="form-actions field-full">
+      <button type="submit" class="btn btn-primary">{{ "Save Changes" if product else "Create Product" }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

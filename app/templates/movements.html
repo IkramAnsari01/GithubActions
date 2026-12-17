@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Stock Movements — StockPulse Inventory{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Stock Movement Log</h1>
+    <p class="subtitle">Complete audit trail of stock-ins, dispatches, and manual adjustments.</p>
+  </div>
+  <a href="{{ url_for('web.dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+</section>
+
+<section class="card">
+  {% if movements %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>SKU</th>
+            <th>Product</th>
+            <th>Type</th>
+            <th class="num">Change</th>
+            <th class="num">Before &rarr; After</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in movements %}
+            <tr>
+              <td>{{ m.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td><code>{{ m.product.sku if m.product else "—" }}</code></td>
+              <td>
+                {% if m.product %}
+                  <a href="{{ url_for('web.product_detail', product_id=m.product.id) }}" class="item-link">{{ m.product.name }}</a>
+                {% else %}
+                  Deleted item
+                {% endif %}
+              </td>
+              <td><span class="badge badge-{{ 'ok' if m.change_amount > 0 else ('danger' if m.change_amount < 0 else 'neutral') }}">{{ m.movement_type }}</span></td>
+              <td class="num"><strong>{% if m.change_amount > 0 %}+{{ m.change_amount }}{% else %}{{ m.change_amount }}{% endif %}</strong></td>
+              <td class="num">{{ m.previous_quantity }} &rarr; {{ m.new_quantity }}</td>
+              <td>{{ m.reason }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><p>No stock movements recorded yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}
