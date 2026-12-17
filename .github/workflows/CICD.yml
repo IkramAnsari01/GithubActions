@@ -1,0 +1,32 @@
+name: CICD Pipeline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  code:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Fetching Code
+        run: echo "Fetching code from GitHub"
+
+  build:
+    needs: code
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Creating Docker Image
+        run: echo "Creating Docker Image"
+
+  test:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Image Push to docker hub
+        run: echo "Image Push to docker hub"
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Deploying on server
+        run: echo "Deploying on server"
