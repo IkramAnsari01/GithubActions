@@ -6,7 +6,7 @@ db = SQLAlchemy()
 
 
 def utc_now():
-    """Return a timezone-aware UTC timestamp."""
+    """Return a timezone-aware UTC timestamp.."""
     return datetime.now(UTC)
 
 
