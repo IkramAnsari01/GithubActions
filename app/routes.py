@@ -11,6 +11,8 @@ from flask import (
     request,
     url_for,
 )
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.models import Category, Product, StockMovement, Supplier, db
 from app.services import (
@@ -464,6 +466,16 @@ def api_adjust_stock(product_id):
     except InventoryError as exc:
         db.session.rollback()
         return jsonify({"error": str(exc)}), 400
+
+
+@web_bp.route("/health", methods=["GET"])
+def health_check():
+    """Lightweight liveness/readiness endpoint for container health checks."""
+    try:
+        db.session.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        return jsonify({"status": "error", "database": "unreachable"}), 503
+    return jsonify({"status": "ok", "database": "ok"}), 200
 
 
 @api_bp.route("/summary", methods=["GET"])

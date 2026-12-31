@@ -33,3 +33,21 @@ Open `http://127.0.0.1:5000` in your browser. On first launch, sample categories
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+
+## Production Docker Deployment
+
+Create a `.env` file from `.env.example` and set a strong `SECRET_KEY`, then build and run with Docker Compose:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --build
+```
+
+Or build and run the standalone multi-stage container image:
+
+```powershell
+docker build -t stockpulse-inventory:latest .
+docker run -d --name stockpulse-inventory -p 8000:8000 -e SECRET_KEY="your-secret-key" -v inventory_data:/app/data stockpulse-inventory:latest
+```
+
+The production container runs Gunicorn as a non-root user (`appuser`) on port `8000`, persists SQLite data in `/app/data/inventory.db`, and exposes a container health check at `GET /health`.

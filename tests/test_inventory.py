@@ -194,3 +194,9 @@ def test_category_supplier_protection(client, app):
 
     s_resp = client.post(f"/suppliers/{sid}/delete", follow_redirects=True)
     assert b"Cannot delete" in s_resp.data
+
+
+def test_health_endpoint(client):
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    assert resp.get_json() == {"status": "ok", "database": "ok"}

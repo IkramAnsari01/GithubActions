@@ -1,0 +1,29 @@
+services:
+  inventory:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: stockpulse-inventory:latest
+    container_name: stockpulse-inventory
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      PORT: 8000
+      SECRET_KEY: "${SECRET_KEY:?Set SECRET_KEY in .env or shell before running in production}"
+      DATABASE_URL: "sqlite:////app/data/inventory.db"
+      WEB_CONCURRENCY: "${WEB_CONCURRENCY:-2}"
+      GUNICORN_THREADS: "${GUNICORN_THREADS:-4}"
+    volumes:
+      - inventory_data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  inventory_data:
