@@ -7,7 +7,7 @@ on:
 
 jobs:
   code:
-    runs-on: ubuntu-22.04
+    runs-on: self-hosted
     steps:
       - name: Fetching Code
         uses: actions/checkout@v7
@@ -20,21 +20,45 @@ jobs:
 
   build:
     needs: code
-    runs-on: ubuntu-22.04
+    runs-on: self-hosted
     steps:
+      - name: Fetching Code
+        uses: actions/checkout@v7
+
       - name: Creating Docker Image
-        run: echo "Creating Docker Image"
+        run: docker build -t stockpulse-inventory:latest .
 
   test:
     needs: build
-    runs-on: ubuntu-22.04
+    runs-on: self-hosted
     steps:
-      - name: Image Push to docker hub
-        run: echo "Image Push to docker hub"
+      - name: Fetching Code
+        uses: actions/checkout@v7
+
+      - name: Run Unit Tests in Built Image
+        run: |
+          cid=$(docker create stockpulse-inventory:latest python -m pytest -v)
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          docker cp tests "$cid:/app/tests"
+          docker start -a "$cid"
+          docker rm -f "$cid" >/dev/null 2>&1 || true
+
+      - name: Smoke Test Built Docker Image
+        run: |
+          cid=$(docker run -d -e SECRET_KEY=ci-test-key stockpulse-inventory:latest)
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 15); do
+            if docker exec "$cid" python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read().decode())"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs "$cid"
+          exit 1
 
   deploy:
     needs: test
-    runs-on: ubuntu-22.04
+    runs-on: self-hosted
     steps:
       - name: Deploying on server
         run: echo "Deploying on server"
